@@ -1,0 +1,42 @@
+
+# Python virtual environments
+.venv/
+**/.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing and linting
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# AI datasets
+ai_engine/crowd11-dataset/
+ai_engine/test_data/
+
+# Generated output
+ai_engine/output/
+
+# Model weights
+*.pt
+*.pth
+*.onnx
+*.engine
+
+# Logs
+*.log
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
