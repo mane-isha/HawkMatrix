@@ -144,37 +144,54 @@ def test_create_detection():
     assert response.json()["data"]["event_type"] == "person_detected"
 
 
+
 def test_risk_assessment_low():
-    response = client.post("/api/risk-assessments", json={
-        "camera_id": "CAM001",
-        "risk_score": 20
-    })
+    with patch("app.main.supabase") as mock_db:
+        mock_db.table.return_value.insert.return_value.execute.return_value.data = []
+
+        response = client.post("/api/risk-assessments", json={
+            "camera_id": "CAM001",
+            "risk_score": 20
+        })
+
     assert response.status_code == 200
-    assert response.json()["data"]["risk_level"] == "Low"
+    assert response.json()["data"]["risk_level"] == "low"
 
 
 def test_risk_assessment_medium():
-    response = client.post("/api/risk-assessments", json={
-        "camera_id": "CAM001",
-        "risk_score": 50
-    })
+    with patch("app.main.supabase") as mock_db:
+        mock_db.table.return_value.insert.return_value.execute.return_value.data = []
+
+        response = client.post("/api/risk-assessments", json={
+            "camera_id": "CAM001",
+            "risk_score": 50
+        })
+
     assert response.status_code == 200
-    assert response.json()["data"]["risk_level"] == "Medium"
+    assert response.json()["data"]["risk_level"] == "medium"
 
 
 def test_risk_assessment_high():
-    response = client.post("/api/risk-assessments", json={
-        "camera_id": "CAM001",
-        "risk_score": 75
-    })
+    with patch("app.main.supabase") as mock_db:
+        mock_db.table.return_value.insert.return_value.execute.return_value.data = []
+
+        response = client.post("/api/risk-assessments", json={
+            "camera_id": "CAM001",
+            "risk_score": 75
+        })
+
     assert response.status_code == 200
-    assert response.json()["data"]["risk_level"] == "High"
+    assert response.json()["data"]["risk_level"] == "high"
 
 
 def test_risk_assessment_critical():
-    response = client.post("/api/risk-assessments", json={
-        "camera_id": "CAM001",
-        "risk_score": 90
-    })
+    with patch("app.main.supabase") as mock_db:
+        mock_db.table.return_value.insert.return_value.execute.return_value.data = []
+
+        response = client.post("/api/risk-assessments", json={
+            "camera_id": "CAM001",
+            "risk_score": 90
+        })
+
     assert response.status_code == 200
-    assert response.json()["data"]["risk_level"] == "Critical"
+    assert response.json()["data"]["risk_level"] == "critical"

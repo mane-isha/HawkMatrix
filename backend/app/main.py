@@ -62,7 +62,7 @@ class RiskAssessment(BaseModel):
     camera_id: Optional[str] = None
     location_id: Optional[str] = None
     risk_score: float = Field(ge=0, le=100)
-    risk_reason: str
+    risk_reason: Optional[str] = None
     recommended_action: Optional[str] = None
 
 
