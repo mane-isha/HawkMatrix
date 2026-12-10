@@ -5,9 +5,66 @@ from pydantic import BaseModel, Field
 from typing import Optional, Literal
 from datetime import datetime
 from app.database import supabase
-from app.database import supabase
+from fastapi.middleware.cors import CORSMiddleware
 app = FastAPI(title="HawkMatrix API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+# Alert Models
 
+class Alert(BaseModel):
+    title: str
+    message: str
+
+    incident_id: Optional[str] = None
+    detection_id: Optional[str] = None
+    risk_assessment_id: Optional[str] = None
+    camera_id: Optional[str] = None
+    created_by: Optional[str] = None
+
+    alert_type: str = "safety"
+
+    audience: Literal["internal", "public", "both"] = "internal"
+
+    risk_level: Literal[
+        "low", "medium", "high", "critical"
+    ] = "medium"
+
+    status: Literal[
+        "new", "acknowledged", "resolved", "cancelled"
+    ] = "new"
+
+    published_at: Optional[datetime] = None
+    expires_at: Optional[datetime] = None
+
+
+class AlertUpdate(BaseModel):
+    title: Optional[str] = None
+    message: Optional[str] = None
+
+    audience: Optional[
+        Literal["internal", "public", "both"]
+    ] = None
+
+    risk_level: Optional[
+        Literal["low", "medium", "high", "critical"]
+    ] = None
+
+    status: Optional[
+        Literal["new", "acknowledged", "resolved", "cancelled"]
+    ] = None
+
+    acknowledged_by: Optional[str] = None
+    acknowledged_at: Optional[datetime] = None
+    published_at: Optional[datetime] = None
+    expires_at: Optional[datetime] = None
 
 # Incident Model
 class Incident(BaseModel):
@@ -185,26 +242,7 @@ def create_risk_assessment(risk: RiskAssessment):
             detail=f"Risk assessment failed: {str(e)}"
         )
 
-def create_risk_assessment(risk: RiskAssessment):
-    if risk.risk_score <= 30:
-        risk_level = "Low"
-    elif risk.risk_score <= 60:
-        risk_level = "Medium"
-    elif risk.risk_score <= 80:
-        risk_level = "High"
-    else:
-        risk_level = "Critical"
 
-    return {
-        "success": True,
-        "message": "Risk assessment completed",
-        "data": {
-            "camera_id": risk.camera_id,
-            "incident_id": risk.incident_id,
-            "risk_score": risk.risk_score,
-            "risk_level": risk_level
-        }
-    }
 
 
 # Create Incident API
@@ -352,4 +390,135 @@ def get_all_detections():
         raise HTTPException(
             status_code=500,
             detail="Failed to fetch detection events"
+        )
+
+# ==============================
+# ALERT APIs
+# ==============================
+
+# Create Alert API
+@app.post("/api/alerts")
+def create_alert(alert: Alert):
+    alert_data = alert.model_dump(
+        mode="json",
+        exclude_none=True
+    )
+
+    try:
+        response = (
+            supabase.table("alerts")
+            .insert(alert_data)
+            .execute()
+        )
+
+        return {
+            "success": True,
+            "message": "Alert created successfully",
+            "data": response.data[0] if response.data else None
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to create alert: {str(e)}"
+        )
+
+
+# Get All Alerts API
+@app.get("/api/alerts")
+def get_all_alerts():
+    try:
+        response = (
+            supabase.table("alerts")
+            .select("*")
+            .order("created_at", desc=True)
+            .execute()
+        )
+
+        return {
+            "success": True,
+            "total": len(response.data),
+            "data": response.data
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch alerts: {str(e)}"
+        )
+
+
+# Get Alert By ID API
+@app.get("/api/alerts/{alert_id}")
+def get_alert(alert_id: str):
+    try:
+        response = (
+            supabase.table("alerts")
+            .select("*")
+            .eq("id", alert_id)
+            .execute()
+        )
+
+        if not response.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Alert not found"
+            )
+
+        return {
+            "success": True,
+            "data": response.data[0]
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch alert: {str(e)}"
+        )
+
+
+# Update Alert API
+@app.patch("/api/alerts/{alert_id}")
+def update_alert(alert_id: str, alert: AlertUpdate):
+    update_data = alert.model_dump(
+        mode="json",
+        exclude_unset=True
+    )
+
+    if not update_data:
+        raise HTTPException(
+            status_code=400,
+            detail="No fields provided for update"
+        )
+
+    try:
+        response = (
+            supabase.table("alerts")
+            .update(update_data)
+            .eq("id", alert_id)
+            .execute()
+        )
+
+        if not response.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Alert not found"
+            )
+
+        return {
+            "success": True,
+            "message": "Alert updated successfully",
+            "data": response.data[0]
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to update alert: {str(e)}"
         )
